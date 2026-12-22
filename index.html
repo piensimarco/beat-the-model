@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Beat the model</title>
+<meta name="description" content="Ten questions on AI use, schools and PISA 2025 science scores.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Source+Serif+4:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf9f5,#1f1e1b);--card:light-dark(#fff,#2a2925);--ink:light-dark(#141413,#f4f1e8);--soft:light-dark(#5e5d55,#bdb8a8);--line:light-dark(#d5cfbd,#4a473f);--clay:light-dark(#b84a25,#ee9270);--on:light-dark(#fff,#1f1e1b);--tint:light-dark(#f6e4dc,#46302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:auto;padding:28px 16px 56px}
+h1,h2,output b{font-family:"Source Serif 4",Georgia,serif;line-height:1.08}
+h1{font-size:clamp(36px,10vw,50px);margin:0 0 10px}
+h2{font-size:32px;margin:0 0 6px}
+p{margin:0 0 12px}
+fieldset{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:16px;margin:16px 0}
+legend{float:left;width:100%;padding:0;margin-bottom:12px;font-weight:700;font-size:18px;line-height:1.35}
+.o{clear:both;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+label{position:relative;display:grid;place-items:center;text-align:center;min-height:54px;padding:6px;border:2px solid var(--line);border-radius:12px;font-size:15px;line-height:1.2;font-weight:500;cursor:pointer}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+label:has(:checked){border-color:var(--clay);background:var(--tint);font-weight:700}
+label:has(:focus-visible){outline:3px solid var(--clay);outline-offset:2px}
+.a{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.a b{color:var(--clay)}
+button{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--clay);color:var(--on);font:700 18px "DM Sans",sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#msg{min-height:26px;margin:10px 0 0;color:var(--clay);font-weight:700}
+#res{border-radius:18px;background:var(--tint);padding:20px;margin:18px 0;scroll-margin-top:12px}
+#res p:last-child{margin:0}
+small{display:block;font-size:14px;color:var(--soft);margin-top:22px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Beat the model</h1>
+<p>We compared 92,519 students in 14 countries. Take two similar students who differ in one thing only. Is the link with the science score negative, positive or not significant?</p>
+<section id="res" tabindex="-1" hidden aria-live="polite"><h2 id="score"></h2><p id="say"></p></section>
+<form id="f" novalidate><div id="qs"></div>
+<button id="go">See my score</button><p id="msg" role="alert"></p></form>
+<button id="again" type="button" hidden>Play again</button>
+<small>PISA 2025, OECD. Linear mixed model on science scores: each link is estimated keeping all the other variables in the model equal, country included. These are links, not proof of cause. “Not significant” means that the data show no clear difference (5% level). Your answers are not collected.</small>
+</main>
+<script>{
+const Q=[
+["phone","The school bans phones","neg","About 4 points lower. A small gap, and perhaps schools with more problems are the ones that ban phones."],
+["escs","The school has students from better-off families (higher average ESCS)","pos","By far the strongest link here: about 67 points higher for one point more on the school average of ESCS, the PISA index of parents’ education, jobs and home resources. Even for two students with the same ESCS, it is still about 57 points."],
+["train","More teachers in the school are trained on AI","ns","No clear difference between schools where no teachers are trained and schools where some, most or all are."],
+["repeat","The student has repeated a year","neg","About 30 points lower, one of the largest gaps between individual students."],
+["draft","Students in the school use AI more often to write drafts","neg","About 16 points lower for each step up in the school average, for example from monthly to weekly."],
+["guide","The school has guidelines on AI use","ns","Less than 1 point of difference: having rules on paper does not show up in scores."],
+["research","Students in the school use AI more often to do research","ns","Less than 1 point of difference. Compare it with writing drafts and learning: same tool, three different links."],
+["city","The school is in a large city, not in a village","ns","About 4 points lower, but too uncertain to tell apart from zero."],
+["digital","The school is better prepared for digital teaching","ns","Practically zero: once we compare similar schools, digital readiness makes no visible difference."],
+["learn","Students in the school use AI more often to learn","pos","About 27 points higher for each step up in the school average. The opposite of writing drafts: how AI is used matters."]];
+const N={neg:"Negative",ns:"Not significant",pos:"Positive"},$=i=>document.getElementById(i);
+let done=false;
+$("qs").innerHTML=Q.map((q,i)=>`<fieldset><legend>${i+1}. ${q[1]}</legend><div class="o">${Object.keys(N).map(k=>`<label><input type="radio" name="q${i}" id="q${i}-${k}" value="${k}"><span>${N[k]}</span></label>`).join("")}</div><p class="a" id="a${i}" hidden></p></fieldset>`).join("");
+const pick=i=>document.querySelector(`[name=q${i}]:checked`)?.value;
+const picks=()=>Q.map((_,i)=>pick(i)||"");
+function show(jump){
+  const n=Q.filter((q,i)=>pick(i)===q[2]).length;done=true;
+  $("score").textContent=`${n} out of ${Q.length}`;
+  $("say").textContent=n===Q.length?"Perfect. You beat the model!":n>=6?"Well done, better than guessing. See what you missed below.":"The model wins this time. Most school rules matter less than people expect.";
+  Q.forEach((q,i)=>{const a=$("a"+i),b=document.createElement("b");b.textContent=(pick(i)===q[2]?"Right! ":"Not quite. ")+N[q[2]]+". ";a.replaceChildren(b,q[3]);a.hidden=false});
+  document.querySelectorAll("input").forEach(e=>e.disabled=true);
+  $("res").hidden=$("again").hidden=false;$("go").hidden=true;$("msg").textContent="";
+  if(jump){$("res").focus({preventScroll:true});$("res").scrollIntoView()}}
+$("f").addEventListener("submit",e=>{e.preventDefault();
+  const m=picks().findIndex(p=>!p);
+  if(m>=0){$("msg").textContent=`Question ${m+1} still needs an answer.`;$(`q${m}-neg`).focus();return}
+  show(true)});
+$("f").addEventListener("change",()=>{$("msg").textContent=""});
+$("again").addEventListener("click",()=>{done=false;$("f").reset();
+  document.querySelectorAll("input").forEach(e=>e.disabled=false);
+  Q.forEach((_,i)=>$("a"+i).hidden=true);
+  $("res").hidden=$("again").hidden=true;$("go").hidden=false;scrollTo(0,0)});
+}</script></body></html>
